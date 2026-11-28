@@ -8,9 +8,9 @@
 <style>
 :root{box-sizing:border-box;color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--ink:#4a3b2a;--bg1:#e8f6ff;--bg2:#fff6dd}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none;-webkit-touch-callout:none}
 html,body{height:100%;margin:0;overflow:hidden}
-body{background:linear-gradient(160deg,var(--bg1),var(--bg2));color:var(--ink);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;user-select:none}
+body{background:linear-gradient(160deg,var(--bg1),var(--bg2));color:var(--ink);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;-webkit-user-select:none;user-select:none}
 #stage{position:absolute;inset:0}
 .ball{position:absolute;left:0;top:0;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;
  font-family:"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif;box-shadow:inset -6px -8px 0 rgba(0,0,0,.12),0 6px 14px rgba(0,0,0,.18);will-change:transform}
@@ -151,6 +151,7 @@ function open(d){
 function close(){modal.classList.remove('on');try{speechSynthesis.cancel()}catch(e){}}
 modal.addEventListener('pointerdown',e=>{if(e.target===modal)close()});
 addEventListener('resize',()=>{size();balls.forEach(b=>{const s=R*2;b.el.style.width=b.el.style.height=b.el.style.fontSize=s+'px'})});
+['selectstart','dragstart','contextmenu'].forEach(t=>document.addEventListener(t,e=>e.preventDefault()));
 init();tick();
 </script>
 </body>

@@ -7,6 +7,16 @@
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Baloo+2:wght@400;600;700;800&family=Share+Tech+Mono&display=swap');
 
+  /* 全頁文字、Emoji 皆不可選取 */
+  *, *::before, *::after {
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
   :root {
     --sky: #e8f4fd;
     --cloud: #ffffff;

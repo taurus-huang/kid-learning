@@ -17,7 +17,15 @@
     --sky-top:   #4AAEFF; 
   }
 
-  *{ box-sizing: border-box; }
+  *{
+    box-sizing: border-box;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  ::selection{ background: transparent; }
 
   html, body{
     margin: 0;

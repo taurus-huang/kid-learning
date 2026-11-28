@@ -9,6 +9,13 @@
     --font: "Baloo 2","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
   }
   *{ box-sizing:border-box; }
+  html,body,*,*::before,*::after{
+    -webkit-user-select:none;
+    -moz-user-select:none;
+    -ms-user-select:none;
+    user-select:none;
+    -webkit-touch-callout:none;
+  }
   body{
     margin:0;
     font-family:var(--font);
@@ -298,6 +305,7 @@
 </div>
 
 <script>
+document.addEventListener('selectstart',function(e){e.preventDefault();});
 /* ---------- 顏色（每十個數字一種顏色） ---------- */
 const palette = [
   '#ffd3d3','#ffe3c2','#fff3b0','#e3f5b0','#c6f0c6',
