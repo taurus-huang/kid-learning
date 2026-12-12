@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>注音符號</title>
+<script src="https://unpkg.com/@dotlottie/player-component@latest/dist/dotlottie-player.mjs" type="module"></script>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800&family=Huninn&family=Noto+Sans+TC:wght@400;700&display=swap');
 *,*::before,*::after{-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -220,7 +221,7 @@ body{
 }
 .imgbox:hover{ border-color:#93C5FD; box-shadow:0 4px 14px rgba(0,0,0,.12); transform:scale(1.03); }
 .imgarea{ width:100%; flex:1 1 auto; display:flex; align-items:center; justify-content:center; min-height:0; }
-.imgarea img{ width:70%; height:70%; object-fit:contain; }
+.imgarea img, .imgarea dotlottie-player{ width:70%; height:70%; object-fit:contain; }
 .fb-emoji{ font-size:min(60cqh,60cqw); line-height:1; display:inline-block; }
 .wordrow{
   display:flex; align-items:center; gap:calc(var(--wordscale,1) * 0.2px); padding:10px 10px;
@@ -637,19 +638,29 @@ function speakWord(item) {
   window.speechSynthesis.speak(makeUtter(item.name));
 }
 
-function loadEmoji(item, container) {
-  container.innerHTML = '';
-  if (!item.ec) { showFb(container, item); return; }
+// 靜態圖（PNG，非動畫格式；與 ref.html 相同做法）
+function renderStaticEmoji(item, container) {
   const img = document.createElement('img');
+  img.alt = item.name;
+  img.decoding = 'async';
   img.style.cssText = 'object-fit:contain';
-  img.src = `https://fonts.gstatic.com/s/e/notoemoji/latest/${item.ec}/512.webp`;
-  img.onerror = () => {
-    if (img.src.includes('.webp')) {
-      img.onerror = () => showFb(container, item);
-      img.src = `https://fonts.gstatic.com/s/e/notoemoji/latest/${item.ec}/512.gif`;
-    } else { showFb(container, item); }
-  };
-  container.appendChild(img);
+  img.onerror = () => showFb(container, item);
+  img.src = `https://fonts.gstatic.com/s/e/notoemoji/latest/${item.ec}/512.png`;
+  container.replaceChildren(img);
+}
+// 動畫改用 Lottie（dotlottie-player），不再使用 animated webp/gif，避免 iPad iOS 17 殘影/破碎；
+// 若該 emoji 沒有 Lottie 動畫或載入失敗，改顯示靜態 PNG
+function loadEmoji(item, container) {
+  if (!item.ec) { showFb(container, item); return; }
+  const myGen = animGen;
+  const lottieUrl = `https://fonts.gstatic.com/s/e/notoemoji/latest/${item.ec}/lottie.json`;
+  container.innerHTML = `<dotlottie-player src="${lottieUrl}" background="transparent" speed="1" loop autoplay></dotlottie-player>`;
+  const player = container.querySelector('dotlottie-player');
+  if (!player) { renderStaticEmoji(item, container); return; }
+  player.addEventListener('error', () => {
+    if (!container.isConnected || !container.contains(player)) return;
+    renderStaticEmoji(item, container);
+  }, { once: true });
 }
 function showFb(container, item) {
   container.innerHTML = `<span class="fb-emoji">${getEmoji(item)}</span>`;
