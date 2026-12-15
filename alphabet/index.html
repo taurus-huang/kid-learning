@@ -71,16 +71,20 @@ body{
   user-select:none;
   -webkit-tap-highlight-color: transparent;
   overflow:hidden;
-  padding:4% 2%;
+  position:relative;
+  padding:0;
 }
 .bc-anim{
-  width:58%;
-  flex:1 1 auto;
-  min-height:0;
+  position:absolute;
+  right:3px;
+  bottom:3px;
+  width:40%;
+  height:40%;
   display:flex;
   align-items:center;
   justify-content:center;
   pointer-events:none;
+  filter:drop-shadow(0 1px 1px rgba(0,0,0,0.25));
 }
 .bc-anim img{
   width:100%; height:100%; object-fit:contain;
@@ -90,6 +94,8 @@ body{
   font-weight:800;
   line-height:1;
   flex:0 0 auto;
+  position:relative;
+  z-index:1;
 }
 .bc.i{background:var(--ini-bg);color:var(--ini);border-color:var(--ini-br)}
 .bc.m{background:var(--med-bg);color:var(--med);border-color:var(--med-br)}
@@ -396,7 +402,7 @@ function loadNotoImg(item, containerEl, fallbackClass) {
     i++;
     if (i < srcs.length) { img.src = srcs[i]; return; }
     const span = document.createElement('span');
-    if (fallbackClass) span.className = fallbackClass; else span.style.fontSize = '1.6em';
+    if (fallbackClass) span.className = fallbackClass; else span.style.fontSize = '0.8em';
     span.textContent = item.emoji;
     containerEl.replaceChildren(span);
   };
@@ -439,7 +445,7 @@ LETTERS.forEach((item, idx) => {
 
   const animEl = document.createElement('div');
   animEl.className = 'bc-anim';
-  animEl.innerHTML = `<span style="font-size:1.6em">${item.emoji}</span>`;
+  animEl.innerHTML = `<span style="font-size:0.8em">${item.emoji}</span>`;
 
   const letterEl = document.createElement('div');
   letterEl.className = 'bc-letter';
@@ -475,7 +481,7 @@ function layoutChart() {
   document.querySelectorAll('.bc').forEach(btn => {
     btn.style.width = size + 'px';
     btn.style.height = size + 'px';
-    btn.style.fontSize = Math.max(11, size * 0.24) + 'px';
+    btn.style.fontSize = Math.max(11, size * 0.5) + 'px';
   });
 }
 
