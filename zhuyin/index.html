@@ -292,9 +292,36 @@ body{
 }
 
 @keyframes ds{from{stroke-dashoffset:var(--dl)}to{stroke-dashoffset:0}}
+/* ===== 學習／測驗模式 ===== */
+.mode-bar{position:fixed;top:8px;left:8px;z-index:30;display:flex;gap:6px;padding:4px;border-radius:999px;background:rgba(255,255,255,.85);box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.mode-btn{width:44px;height:44px;border-radius:50%;border:2px solid transparent;background:transparent;font-size:24px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform .12s,background .12s}
+.mode-btn.active{background:#FFD76A;border-color:#F0B429;transform:scale(1.05)}
+.quiz-hud{position:fixed;top:8px;right:8px;z-index:30;display:none;align-items:center;gap:6px;padding:4px 6px 4px 4px;border-radius:999px;background:rgba(255,255,255,.85);box-shadow:0 2px 8px rgba(0,0,0,.15)}
+body.quiz .quiz-hud{display:flex}
+.q-replay{width:44px;height:44px;border-radius:50%;border:none;background:#FFD76A;font-size:22px;cursor:pointer}
+.q-score{font-weight:800;font-size:36px;line-height:1;color:#B7791F;min-width:96px;padding-right:8px;text-align:center;font-family:var(--fnt)}
+.q-score.bump{animation:qbump .5s}
+@keyframes qbump{40%{transform:scale(1.35)}}
+body.quiz .bc-thumb,body.quiz .bc-thumb-fb{display:none}
+body.quiz.reveal .controls .prev,body.quiz.reveal .controls .next{visibility:hidden}
+.bc.ok{animation:qpop .7s;box-shadow:0 0 0 6px #FFD76A,0 0 24px 8px #FFE9A0;z-index:2}
+body.quiz .bc.ok .bc-thumb,body.quiz .bc.ok .bc-thumb-fb{display:block}
+.bc.no{animation:qshake .45s}
+.bc.hint{animation:qpulse .6s 3;box-shadow:0 0 0 6px #FFD76A}
+@keyframes qpop{40%{transform:scale(1.25)}}
+@keyframes qshake{20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+@keyframes qpulse{50%{transform:scale(1.2)}}
 </style>
 </head>
 <body>
+<div class="mode-bar" id="modeBar">
+  <button class="mode-btn active" id="modeLearn" type="button" aria-label="學習模式">📖</button>
+  <button class="mode-btn" id="modeQuiz" type="button" aria-label="測驗模式">🎯</button>
+</div>
+<div class="quiz-hud" id="quizHud">
+  <button class="q-replay" id="qReplay" type="button" aria-label="再聽一次題目">🔊</button>
+  <div class="q-score" id="qScore">⭐ 0</div>
+</div>
 <div class="chart-wrap"><div class="chart" id="chart"></div></div>
 
 <div class="overlay" id="overlay">
@@ -526,7 +553,8 @@ GROUP_SIZES.forEach(size => {
     btn.type = 'button';
     btn.textContent = item.sym;
     btn.title = item.rd.map(s => s.h).join('');
-    btn.addEventListener('click', () => openSym(idx));
+    btn.addEventListener('click', () => onSymClick(idx));
+    btn.dataset.idx = idx;
     addThumb(btn, item);
     groupEl.appendChild(btn);
   }
@@ -544,9 +572,15 @@ function openSym(idx) {
   overlay.classList.add('show');
 }
 function closeModal() {
+  const wasOpen = overlay.classList.contains('show');
   overlay.classList.remove('show');
   animGen++;
   if (window.speechSynthesis) window.speechSynthesis.cancel();
+  if (wasOpen && mode === 'quiz' && revealing) {
+    revealing = false;
+    document.body.classList.remove('reveal');
+    setTimeout(() => { if (mode === 'quiz') nextQuestion(); }, 400);
+  }
 }
 closeBtn.addEventListener('click', closeModal);
 overlay.addEventListener('click', (e) => { if (e.target === overlay) closeModal(); });
@@ -576,7 +610,142 @@ document.addEventListener('keydown', (e) => {
   const idx = BOPO.indexOf(item);
   if (idx === -1) return;
   e.preventDefault();
-  openSym(idx);
+  if (overlay.classList.contains('show')) { if (mode === 'learn') openSym(idx); return; }
+  onSymClick(idx);
+});
+
+
+// ===== 學習／測驗模式 =====
+let mode = 'learn';
+let quizQueue = [], quizTarget = -1, lastTarget = -1;
+let asking = false, accepting = false, pending = null, answering = false, wrongCount = 0, score = 0, revealing = false;
+const quizTimers = [];
+const modeLearnBtn = document.getElementById('modeLearn');
+const modeQuizBtn = document.getElementById('modeQuiz');
+const scoreEl = document.getElementById('qScore');
+
+function qLater(fn, ms) { const t = setTimeout(fn, ms); quizTimers.push(t); return t; }
+function clearQuizTimers() { while (quizTimers.length) clearTimeout(quizTimers.pop()); }
+
+// 依序播放：項目可為字串(語音合成)或 BOPO item(內建注音發音)
+function playSeq(parts, onDone, onPartStart) {
+  const my = ++audioToken;
+  stopCurrentAudio();
+  let i = 0;
+  const next = () => {
+    if (my !== audioToken) return;
+    if (i >= parts.length) { if (onDone) onDone(); return; }
+    const part = parts[i++];
+    if (onPartStart) onPartStart(part);
+    if (typeof part === 'string') {
+      if (!window.speechSynthesis) { next(); return; }
+      const u = makeUtter(part);
+      let done = false;
+      const fin = () => { if (done) return; done = true; next(); };
+      u.onend = fin; u.onerror = fin;
+      window.speechSynthesis.speak(u);
+      setTimeout(fin, 8000);
+    } else {
+      const ok = playSymAudio(part, () => { setTimeout(next, 120); });
+      if (!ok) {
+        if (!window.speechSynthesis) { next(); return; }
+        const u = makeUtter(part.sym);
+        u.onend = u.onerror = () => next();
+        window.speechSynthesis.speak(u);
+      }
+    }
+  };
+  next();
+}
+
+function updateScore(bump) {
+  scoreEl.textContent = '⭐ ' + score;
+  if (bump) { scoreEl.classList.remove('bump'); void scoreEl.offsetWidth; scoreEl.classList.add('bump'); }
+}
+function shuffleQueue() {
+  const a = BOPO.map((_, i) => i);
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  if (a[a.length - 1] === lastTarget && a.length > 1) { [a[0], a[a.length - 1]] = [a[a.length - 1], a[0]]; }
+  return a; // 從尾端 pop，避免與上一輪最後一題連續重複
+}
+function askParts() { return ['請找出注音符號', BOPO[quizTarget], '在哪裡']; }
+function startAsking(prefix) {
+  asking = true; accepting = false; pending = null;
+  playSeq((prefix || []).concat(askParts()), () => {
+    asking = false; accepting = false;
+    if (pending !== null) { const p = pending; pending = null; handleAnswer(p); }
+  }, (part) => { if (typeof part !== 'string') accepting = true; }); // 注音 x 開始念之後才接受搶答
+}
+function askQuestion() { startAsking(); }
+function nextQuestion() {
+  if (mode !== 'quiz') return;
+  if (!quizQueue.length) quizQueue = shuffleQueue();
+  quizTarget = lastTarget = quizQueue.pop();
+  wrongCount = 0; answering = false; pending = null;
+  clearBtnFx();
+  askQuestion();
+}
+function clearBtnFx() { document.querySelectorAll('.bc.ok,.bc.no,.bc.hint').forEach(b => b.classList.remove('ok','no','hint')); }
+function fx(btn, cls, ms) { if (!btn) return; btn.classList.remove(cls); void btn.offsetWidth; btn.classList.add(cls); if (ms) qLater(() => btn.classList.remove(cls), ms); }
+
+function onSymClick(idx) {
+  if (mode === 'learn') { openSym(idx); return; }
+  if (answering || revealing || quizTarget < 0) return;
+  if (asking) { if (accepting) pending = idx; return; } // 搶答：等題目念完再判斷
+  handleAnswer(idx);
+}
+function handleAnswer(idx) {
+  if (mode !== 'quiz' || answering || revealing) return;
+  const btn = document.querySelector('.bc[data-idx="' + idx + '"]');
+  if (idx === quizTarget) {
+    answering = true;
+    score++; updateScore(true);
+    fx(btn, 'ok', 0); // 保留到下一題，顯示該符號的圖案
+    const say = ['答對了'];
+    if (score === 3 || (score >= 10 && score % 10 === 0)) say.push('你答對' + score + '題了！真棒！');
+    playSeq(say, () => qLater(() => nextQuestion(), 1000));
+  } else {
+    wrongCount++;
+    fx(btn, 'no', 500);
+    if (wrongCount >= 3) {
+      answering = true;
+      const item = BOPO[quizTarget];
+      const tb = document.querySelector('.bc[data-idx="' + quizTarget + '"]');
+      fx(tb, 'hint', 1900);
+      playSeq([item, '在這裡'], () => {
+        if (mode !== 'quiz') return;
+        revealing = true;
+        document.body.classList.add('reveal');
+        openSym(quizTarget);
+      });
+    } else {
+      startAsking(['答錯了，請再試一次']);
+    }
+  }
+}
+
+function setMode(m) {
+  if (m === mode) return;
+  mode = m;
+  ++audioToken; clearQuizTimers(); stopCurrentAudio(); clearBtnFx();
+  revealing = false; asking = false; accepting = false; pending = null; answering = false;
+  document.body.classList.remove('reveal');
+  overlay.classList.remove('show'); animGen++;
+  modeLearnBtn.classList.toggle('active', m === 'learn');
+  modeQuizBtn.classList.toggle('active', m === 'quiz');
+  document.body.classList.toggle('quiz', m === 'quiz');
+  if (m === 'quiz') {
+    score = 0; updateScore(false);
+    quizQueue = []; lastTarget = -1;
+    nextQuestion();
+  }
+}
+modeLearnBtn.addEventListener('click', () => setMode('learn'));
+modeQuizBtn.addEventListener('click', () => setMode('quiz'));
+document.getElementById('qReplay').addEventListener('click', () => {
+  if (mode !== 'quiz' || revealing || quizTarget < 0) return;
+  if (answering) return;
+  clearQuizTimers(); askQuestion();
 });
 
 replayBtn.addEventListener('click', () => playIndex(currentIndex));
