@@ -113,9 +113,9 @@ body{
     flex:0 0 auto;
   }
   .bc{
-    width:clamp(16px, min(calc((100vw - 152px) / 11), calc((100dvh - 84px) / 4)), 140px);
-    height:clamp(16px, min(calc((100vw - 152px) / 11), calc((100dvh - 84px) / 4)), 140px);
-    font-size:clamp(9px, min(calc((100vw - 152px) / 11 * 0.42), calc((100dvh - 84px) / 4 * 0.42)), 60px);
+    width:clamp(16px, min(calc((100vw - 240px) / 11), calc((100dvh - 84px) / 4)), 140px);
+    height:clamp(16px, min(calc((100vw - 240px) / 11), calc((100dvh - 84px) / 4)), 140px);
+    font-size:clamp(9px, min(calc((100vw - 240px) / 11 * 0.42), calc((100dvh - 84px) / 4 * 0.42)), 60px);
   }
 }
 .bc.i{background:var(--ini-bg);color:var(--ini);border-color:var(--ini-br)}
@@ -132,12 +132,15 @@ body{
     display:flex;
     align-items:center;
     justify-content:center;
+    padding:60px 8px 8px;
+    min-height:100dvh;
   }
+  .chart{margin:0 auto;gap:6px}
   :root{
-    --bcw: clamp(48px, min(calc((100vw - 90px) / 4), calc((100dvh - 210px) / 11)), 130px);
+    --bcw: clamp(28px, min(calc((100vw - 90px) / 4), calc((100dvh - 136px) / 11)), 130px);
   }
   .bc{
-    font-size:clamp(20px, min(calc((100vw - 90px) / 4 * 0.42), calc((100dvh - 210px) / 11 * 0.42)), 56px);
+    font-size:clamp(12px, min(calc((100vw - 90px) / 4 * 0.42), calc((100dvh - 136px) / 11 * 0.42)), 56px);
   }
 }
 
@@ -299,9 +302,18 @@ body{
 .quiz-hud{position:fixed;top:8px;right:8px;z-index:30;display:none;align-items:center;gap:6px;padding:4px 6px 4px 4px;border-radius:999px;background:rgba(255,255,255,.85);box-shadow:0 2px 8px rgba(0,0,0,.15)}
 body.quiz .quiz-hud{display:flex}
 .q-replay{width:44px;height:44px;border-radius:50%;border:none;background:#FFD76A;font-size:22px;cursor:pointer}
-.q-score{font-weight:800;font-size:36px;line-height:1;color:#B7791F;min-width:96px;padding-right:8px;text-align:center;font-family:var(--fnt)}
+.q-score{display:flex;align-items:center;justify-content:center;gap:6px;font-weight:800;font-size:36px;line-height:1;color:#B7791F;min-width:96px;padding-right:8px;text-align:center;font-family:var(--fnt)}
 .q-score.bump{animation:qbump .5s}
 @keyframes qbump{40%{transform:scale(1.35)}}
+@media (orientation: portrait){
+  .mode-bar,.quiz-hud{position:absolute}
+}
+@media (orientation: landscape){
+  .mode-bar{flex-direction:column;border-radius:28px;top:8px;left:6px}
+  .quiz-hud{flex-direction:column;border-radius:28px;top:8px;right:6px;padding:4px}
+  .q-score{flex-direction:column;gap:2px;min-width:0;padding-right:0;font-size:30px}
+  .q-score .q-star{font-size:28px}
+}
 body.quiz .bc-thumb,body.quiz .bc-thumb-fb{display:none}
 body.quiz.reveal .controls .prev,body.quiz.reveal .controls .next{visibility:hidden}
 .bc.ok{animation:qpop .7s;box-shadow:0 0 0 6px #FFD76A,0 0 24px 8px #FFE9A0;z-index:2}
@@ -320,7 +332,7 @@ body.quiz .bc.ok .bc-thumb,body.quiz .bc.ok .bc-thumb-fb{display:block}
 </div>
 <div class="quiz-hud" id="quizHud">
   <button class="q-replay" id="qReplay" type="button" aria-label="再聽一次題目">🔊</button>
-  <div class="q-score" id="qScore">⭐ 0</div>
+  <div class="q-score" id="qScore"><span class="q-star">⭐</span><span class="q-num" id="qNum">0</span></div>
 </div>
 <div class="chart-wrap"><div class="chart" id="chart"></div></div>
 
@@ -659,7 +671,7 @@ function playSeq(parts, onDone, onPartStart) {
 }
 
 function updateScore(bump) {
-  scoreEl.textContent = '⭐ ' + score;
+  document.getElementById('qNum').textContent = score;
   if (bump) { scoreEl.classList.remove('bump'); void scoreEl.offsetWidth; scoreEl.classList.add('bump'); }
 }
 function shuffleQueue() {
