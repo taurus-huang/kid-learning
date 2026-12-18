@@ -388,13 +388,35 @@ function initBopoAudio() {
 initBopoAudio();
 
 // 依 BOPO 陣列順序（21 聲母 + 3 介母 + 13 韻母 = 37）取出對應 1 秒鐘發音片段播放
-function playSymAudio(item, onEnded) {
+// iPad（iPadOS 17 或更舊，例如 iPad 第六代）在語音合成剛念完後，Web Audio 播放的音量會偏小，
+// 因此測驗模式在「語音之後的符號音」才會加大 gain；播完該符號音即恢復（每次播放各自獨立的 gain）。
+const SYM_BOOST_GAIN = 4.0;   // 2.0 約 +6 dB；覺得仍偏小或太大聲，可調整這個數值
+function needsSymBoost() {
+  const ua = navigator.userAgent || '';
+  const isIPad = /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  if (!isIPad) return false;
+  let m = ua.match(/Version\/(\d+)/) || ua.match(/OS (\d+)[_.]\d+/);
+  if (m) return parseInt(m[1], 10) <= 17;
+  return true; // 無法判斷版本（例如 iPad 上的 Chrome）時，保守地視為舊版
+}
+const SYM_BOOST = needsSymBoost();
+
+function playSymAudio(item, onEnded, gain) {
   const idx = BOPO.indexOf(item);
   if (audioReady && bopoBuffer && idx >= 0) {
     if (audioCtx.state === 'suspended') audioCtx.resume();
     const src = audioCtx.createBufferSource();
     src.buffer = bopoBuffer;
-    src.connect(audioCtx.destination);
+    if (gain && gain !== 1) {
+      const g = audioCtx.createGain();
+      g.gain.value = gain;
+      const lim = audioCtx.createDynamicsCompressor(); // 輕度限幅，避免放大後爆音
+      lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20;
+      lim.attack.value = 0.002; lim.release.value = 0.1;
+      src.connect(g); g.connect(lim); lim.connect(audioCtx.destination);
+    } else {
+      src.connect(audioCtx.destination);
+    }
     currentSource = src;
     src.onended = () => {
       if (currentSource === src) currentSource = null;
@@ -658,7 +680,8 @@ function playSeq(parts, onDone, onPartStart) {
       window.speechSynthesis.speak(u);
       setTimeout(fin, 8000);
     } else {
-      const ok = playSymAudio(part, () => { setTimeout(next, 120); });
+      const afterTTS = SYM_BOOST && i >= 2 && typeof parts[i - 2] === 'string';
+      const ok = playSymAudio(part, () => { setTimeout(next, 120); }, afterTTS ? SYM_BOOST_GAIN : 1);
       if (!ok) {
         if (!window.speechSynthesis) { next(); return; }
         const u = makeUtter(part.sym);
@@ -680,7 +703,7 @@ function shuffleQueue() {
   if (a[a.length - 1] === lastTarget && a.length > 1) { [a[0], a[a.length - 1]] = [a[a.length - 1], a[0]]; }
   return a; // 從尾端 pop，避免與上一輪最後一題連續重複
 }
-function askParts() { return ['請找出注音符號', BOPO[quizTarget], '在哪裡']; }
+function askParts() { return ['請找出注音符號', BOPO[quizTarget]]; }
 function startAsking(prefix) {
   asking = true; accepting = false; pending = null;
   playSeq((prefix || []).concat(askParts()), () => {
