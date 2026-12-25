@@ -471,8 +471,10 @@ const BOPO = [
   {sym:'ㄍ',type:'i',name:'小狗',    ec:'1f415', em:'🐶',
    rd:[{h:'小',p:['ㄒ','ㄧ','ㄠ'],t:'3'},{h:'狗',p:['ㄍ','ㄡ'],t:'3'}],
    sk:['M 44 20 C 44 20 36 32 24 48 C 24 48 36 62 46 80', 'M 72 20 C 72 20 64 32 52 48 C 52 48 64 62 74 80']},
-  {sym:'ㄎ',type:'i',name:'恐龍',  ec:'1f995', em:'🦕',
-   rd:[{h:'恐',p:['ㄎ','ㄨ','ㄥ'],t:'3'},{h:'龍',p:['ㄌ','ㄨ','ㄥ'],t:'2'}],
+//  {sym:'ㄎ',type:'i',name:'恐龍',  ec:'1f995', em:'🦕',
+//   rd:[{h:'恐',p:['ㄎ','ㄨ','ㄥ'],t:'3'},{h:'龍',p:['ㄌ','ㄨ','ㄥ'],t:'2'}],
+  {sym:'ㄎ',type:'i',name:'蝌蚪',  art:'tadpole', em:'🐸',
+   rd:[{h:'蝌',p:['ㄎ','ㄜ'],t:'1'},{h:'蚪',p:['ㄉ','ㄡ'],t:'3'}],
    sk:['M 20 20 L 80 20', 'M 42 20 L 30 42 L 72 42 Q 66 70 54 80 L 44 76']},
   {sym:'ㄏ',type:'i',name:'蝴蝶',  ec:'1f98b', em:'🦋',
    rd:[{h:'蝴',p:['ㄏ','ㄨ'],t:'2'},{h:'蝶',p:['ㄉ','ㄧ','ㄝ'],t:'2'}],
@@ -568,6 +570,55 @@ const BOPO = [
    rd:[{h:'耳',p:['ㄦ'],t:'3'},{h:'朵',p:['ㄉ','ㄨ','ㄛ'],t:'3'}],
    sk:['M 40 20 Q 40 70 20 80','M 60 20 L 60 70 Q 60 80 70 80 L 80 80']},
 ];
+
+// ===== 自製 SVG 圖案（仿 Noto Emoji 風格）；animated=false 時為靜態版，供主頁按鈕縮圖使用 =====
+const ART = {
+  tadpole(animated) {
+    // 尾巴外形：phase 為波動相位，k 為寬度倍率（半透明尾鰭用較大值）
+    const tail = (phase, k) => {
+      const top = [], bottom = [];
+      for (let i = 0; i <= 24; i++) {
+        const u = i / 24;                       // 0＝尾根（藏在頭部內），1＝尾尖
+        const x = 290 - 250 * u;
+        const y = 256 + 54 * u * Math.sin(u * Math.PI * 1.7 - phase);
+        const w = (48 * Math.pow(1 - u, 0.8) + 3) * (1 + (k - 1) * Math.sin(Math.PI * u));
+        top.push(`${x.toFixed(1)} ${(y - w).toFixed(1)}`);
+        bottom.unshift(`${x.toFixed(1)} ${(y + w).toFixed(1)}`);
+      }
+      return `M${top.join('L')}Q36 ${(256 + 54 * Math.sin(Math.PI * 1.7 - phase)).toFixed(1)} ${bottom.join('L')}Z`;
+    };
+    const wave = (k, attrs) => {
+      const frames = Array.from({length: 13}, (_, i) => tail(i / 12 * Math.PI * 2, k));
+      const anim = animated ? `<animate attributeName="d" dur="1s" repeatCount="indefinite" values="${frames.join(';')}"/>` : '';
+      return `<path d="${frames[0]}" ${attrs}>${anim}</path>`;
+    };
+    const css = animated ? `<style>
+      .all{transform-origin:300px 256px;animation:swim 2s ease-in-out infinite}
+      @keyframes swim{0%,100%{transform:translateY(-10px) rotate(-3deg)}50%{transform:translateY(10px) rotate(3deg)}}
+    </style>` : '';
+    const eye = (x, y) => `<circle cx="${x}" cy="${y}" r="31" fill="#fff"/><circle cx="${x + 6}" cy="${y + 2}" r="18" fill="#212121"/><circle cx="${x + 12}" cy="${y - 6}" r="7" fill="#fff"/>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">${css}
+      <defs>
+        <linearGradient id="h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#607D8B"/><stop offset="1" stop-color="#37474F"/></linearGradient>
+      </defs>
+      <g transform="translate(256 256) scale(1.18) translate(-248.5 -258) rotate(-35 256 256)">
+        <g class="all">
+          ${wave(1.7, 'fill="#90A4AE" opacity=".55"')}
+          ${wave(1, 'fill="#455A64"')}
+          <ellipse cx="353" cy="256" rx="118" ry="106" fill="url(#h)"/>
+          <path d="M270 212Q298 174 346 168" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round" opacity=".35"/>
+          ${eye(363, 227)}${eye(431, 231)}
+          <ellipse cx="337" cy="282" rx="21" ry="13" fill="#FF8A80" opacity=".8"/>
+          <ellipse cx="447" cy="283" rx="14" ry="11" fill="#FF8A80" opacity=".8"/>
+          <path d="M376 288Q396 312 418 289" fill="none" stroke="#212121" stroke-width="10" stroke-linecap="round"/>
+        </g>
+      </g>
+    </svg>`;
+  }
+};
+function artUrl(item, animated) {
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(ART[item.art](animated));
+}
 
 const smap = {};
 BOPO.forEach(b => smap[b.sym] = b);
@@ -857,6 +908,13 @@ function renderStaticEmoji(item, container) {
 // 動畫改用 Lottie（dotlottie-player），不再使用 animated webp/gif，避免 iPad iOS 17 殘影/破碎；
 // 若該 emoji 沒有 Lottie 動畫或載入失敗，改顯示靜態 PNG
 function loadEmoji(item, container) {
+  if (item.art) {
+    const img = document.createElement('img');
+    img.alt = item.name;
+    img.src = artUrl(item, true);
+    container.replaceChildren(img);
+    return;
+  }
   if (!item.ec) { showFb(container, item); return; }
   const myGen = animGen;
   const lottieUrl = `https://fonts.gstatic.com/s/e/notoemoji/latest/${item.ec}/lottie.json`;
@@ -872,6 +930,14 @@ function showFb(container, item) {
   container.innerHTML = `<span class="fb-emoji">${getEmoji(item)}</span>`;
 }
 function addThumb(btn, item) {
+  if (item.art) {
+    const img = document.createElement('img');
+    img.className = 'bc-thumb';
+    img.alt = '';
+    img.src = artUrl(item, false);
+    btn.appendChild(img);
+    return;
+  }
   if (!item.ec) {
     const span = document.createElement('span');
     span.className = 'bc-thumb-fb';
