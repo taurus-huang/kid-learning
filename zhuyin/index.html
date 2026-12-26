@@ -515,8 +515,11 @@ const BOPO = [
    sk:['M 50 20 Q 36 56 20 80 L 74 70', 'M 68 60 Q 76 70 80 80']},
 
   // ── 介母 ──
-  {sym:'ㄧ',type:'m',name:'櫻桃',  ec:'1f352', em:'🍒',
-   rd:[{h:'櫻',p:['ㄧ','ㄥ'],t:'1'},{h:'桃',p:['ㄊ','ㄠ'],t:'2'}],
+//  {sym:'ㄧ',type:'m',name:'櫻桃',  ec:'1f352', em:'🍒',
+//   rd:[{h:'櫻',p:['ㄧ','ㄥ'],t:'1'},{h:'桃',p:['ㄊ','ㄠ'],t:'2'}],
+//   sk:['M 20 50 L 80 50']},
+  {sym:'ㄧ',type:'m',name:'衣服',  art:'clothes', em:'👕',
+   rd:[{h:'衣',p:['ㄧ'],t:'1'},{h:'服',p:['ㄈ','ㄨ'],t:'2'}],
    sk:['M 20 50 L 80 50']},
   {sym:'ㄨ',type:'m',name:'烏龜',  ec:'1f422', em:'🐢',
    rd:[{h:'烏',p:['ㄨ'],t:'1'},{h:'龜',p:['ㄍ','ㄨ','ㄟ'],t:'1'}],
@@ -612,6 +615,135 @@ const ART = {
           <ellipse cx="447" cy="283" rx="14" ry="11" fill="#FF8A80" opacity=".8"/>
           <path d="M376 288Q396 312 418 289" fill="none" stroke="#212121" stroke-width="10" stroke-linecap="round"/>
         </g>
+      </g>
+    </svg>`;
+  },
+  clothes(animated) {
+    const N = 12;
+    const f = (n) => n.toFixed(1);
+    // 計算單一影格的衣服幾何路徑；靜態縮圖（staticPose=true）使用完全對稱的基準姿勢
+    const pose = (t, staticPose) => {
+      const p = t * Math.PI * 2;
+      const ang = staticPose ? 0 : -5.0 * Math.sin(p);        // 鐘擺擺動角度（負角＝下擺向右）
+      const sway = staticPose ? 0 : 13 * Math.sin(p - 1.1);   // 布料下擺慣性滯後
+      const liftL = staticPose ? 0 : -8 * Math.sin(p - 0.7);  // 左袖隨風輕揚
+      const liftR = staticPose ? 0 : 8 * Math.sin(p - 0.7);   // 右袖隨風輕揚
+      const puff = staticPose ? 0 : 4.5 * Math.cos(2 * p);    // 微風吹拂時微微鼓起
+
+      const shLX = 132, shLY = 128;
+      const shRX = 380, shRY = 128;
+      const slTopLX = 32 + sway * 0.14, slTopLY = 216 + liftL;
+      const slBotLX = 92 + sway * 0.18, slBotLY = 292 + liftL * 0.88;
+      const pitLX = 142 + sway * 0.2, pitLY = 248;
+      const slTopRX = 480 + sway * 0.14, slTopRY = 216 + liftR;
+      const slBotRX = 420 + sway * 0.18, slBotRY = 292 + liftR * 0.88;
+      const pitRX = 370 + sway * 0.2, pitRY = 248;
+      const hemLX = 124 - puff + sway, hemLY = 452 + Math.max(-4, -liftL * 0.32);
+      const hemRX = 388 + puff + sway, hemRY = 452 + Math.max(-4, -liftR * 0.32);
+      const hemCX = 256 + sway * 1.12, hemCY = 468 + puff * 0.7;
+
+      const inLX = slTopLX + 24, inLY = slTopLY - 19;
+      const inBotLX = slBotLX + 24, inBotLY = slBotLY - 19;
+      const inRX = slTopRX - 24, inRY = slTopRY - 19;
+      const inBotRX = slBotRX - 24, inBotRY = slBotRY - 19;
+
+      const bodyD = [
+        `M${f(shLX)} ${f(shLY)}`,
+        `C102 140 66 172 ${f(slTopLX)} ${f(slTopLY)}`,
+        `Q${f(slTopLX - 5)} ${f(slTopLY + 7)} ${f(slTopLX + 1)} ${f(slTopLY + 14)}`,
+        `L${f(slBotLX - 5)} ${f(slBotLY - 2)}`,
+        `Q${f(slBotLX + 2)} ${f(slBotLY + 6)} ${f(slBotLX + 10)} ${f(slBotLY)}`,
+        `L${f(pitLX)} ${f(pitLY)}`,
+        `Q${f(135 + sway * 0.45)} 350 ${f(hemLX)} ${f(hemLY)}`,
+        `Q${f(hemLX - 1)} ${f(hemLY + 14)} ${f(hemLX + 16)} ${f(hemLY + 16)}`,
+        `Q${f(hemCX)} ${f(hemCY + 14)} ${f(hemRX - 16)} ${f(hemRY + 16)}`,
+        `Q${f(hemRX + 1)} ${f(hemRY + 14)} ${f(hemRX)} ${f(hemRY)}`,
+        `Q${f(377 + sway * 0.45)} 350 ${f(pitRX)} ${f(pitRY)}`,
+        `L${f(slBotRX - 10)} ${f(slBotRY)}`,
+        `Q${f(slBotRX - 2)} ${f(slBotRY + 6)} ${f(slBotRX + 5)} ${f(slBotRY - 2)}`,
+        `L${f(slTopRX - 1)} ${f(slTopRY + 14)}`,
+        `Q${f(slTopRX + 5)} ${f(slTopRY + 7)} ${f(slTopRX)} ${f(slTopRY)}`,
+        `C446 172 410 140 ${f(shRX)} ${f(shRY)}`,
+        `Q344 114 322 112`,
+        `Q256 154 190 112`,
+        `Q168 114 ${f(shLX)} ${f(shLY)}Z`
+      ].join('');
+
+      const dLX = slBotLX - slTopLX, dLY = slBotLY - slTopLY;
+      const dRX = slBotRX - slTopRX, dRY = slBotRY - slTopRY;
+      const cuffLD = [
+        `M${f(slTopLX - 24 - dLX * 0.35)} ${f(slTopLY + 19 - dLY * 0.35)}`,
+        `L${f(slBotLX - 24 + dLX * 0.35)} ${f(slBotLY + 19 + dLY * 0.35)}`,
+        `L${f(inBotLX + dLX * 0.35)} ${f(inBotLY + dLY * 0.35)}`,
+        `L${f(inLX - dLX * 0.35)} ${f(inLY - dLY * 0.35)}Z`
+      ].join('');
+
+      const cuffRD = [
+        `M${f(slTopRX + 24 - dRX * 0.35)} ${f(slTopRY + 19 - dRY * 0.35)}`,
+        `L${f(slBotRX + 24 + dRX * 0.35)} ${f(slBotRY + 19 + dRY * 0.35)}`,
+        `L${f(inBotRX + dRX * 0.35)} ${f(inBotRY + dRY * 0.35)}`,
+        `L${f(inRX - dRX * 0.35)} ${f(inRY - dRY * 0.35)}Z`
+      ].join('');
+
+      const hemBandD = [
+        `M${f(hemLX + 1)} ${f(hemLY - 20)}`,
+        `Q${f(hemCX)} ${f(hemCY - 20)} ${f(hemRX - 1)} ${f(hemRY - 20)}`,
+        `L${f(hemRX)} ${f(hemRY)}`,
+        `Q${f(hemRX + 1)} ${f(hemRY + 14)} ${f(hemRX - 16)} ${f(hemRY + 16)}`,
+        `Q${f(hemCX)} ${f(hemCY + 14)} ${f(hemLX + 16)} ${f(hemLY + 16)}`,
+        `Q${f(hemLX - 1)} ${f(hemLY + 14)} ${f(hemLX)} ${f(hemLY)}Z`
+      ].join('');
+
+      const hemShineD = `M${f(hemLX + 24)} ${f(hemLY - 26)} Q${f(hemCX)} ${f(hemCY - 26)} ${f(hemRX - 24)} ${f(hemRY - 26)}`;
+      const sheenD = `M${f(166 + sway * 0.14)} 188 Q${f(148 + sway * 0.24)} 256 ${f(154 + sway * 0.45)} 334`;
+      const foldLD = `M${f(184 + sway * 0.28)} 296 Q${f(178 + sway * 0.68)} 364 ${f(188 + sway * 0.94)} 422`;
+      const foldRD = `M${f(336 + sway * 0.28)} 288 Q${f(344 + sway * 0.68)} 360 ${f(334 + sway * 0.94)} 422`;
+      const seamLD = `M${f(pitLX)} ${f(pitLY)} Q${f(140 + sway * 0.14)} 192 ${f(shLX + 10)} ${f(shLY + 10)}`;
+      const seamRD = `M${f(pitRX)} ${f(pitRY)} Q${f(372 + sway * 0.14)} 192 ${f(shRX - 10)} ${f(shRY + 10)}`;
+      const slHighlightD = `M${f(slTopLX + 34)} ${f(slTopLY - 28)} Q${f(86 + sway * 0.08)} 160 124 146`;
+
+      return { ang, bodyD, cuffLD, cuffRD, hemBandD, hemShineD, sheenD, foldLD, foldRD, seamLD, seamRD, slHighlightD };
+    };
+
+    const frames = animated ? Array.from({length: N + 1}, (_, i) => pose(i / N, false)) : [];
+    const base = animated ? frames[0] : pose(0, true);
+    const animPath = (prop, attrs) =>
+      animated
+        ? `<path d="${base[prop]}" ${attrs}><animate attributeName="d" dur="2.4s" repeatCount="indefinite" values="${frames.map(fr => fr[prop]).join(';')}"/></path>`
+        : `<path d="${base[prop]}" ${attrs}/>`;
+    const rotAnim = animated
+      ? `<animateTransform attributeName="transform" type="rotate" dur="2.4s" repeatCount="indefinite" values="${frames.map(fr => `${f(fr.ang)} 256 46`).join(';')}"/>`
+      : '';
+    const clipBody = animated
+      ? `<clipPath id="sc"><path d="${base.bodyD}"><animate attributeName="d" dur="2.4s" repeatCount="indefinite" values="${frames.map(fr => fr.bodyD).join(';')}"/></path></clipPath>`
+      : `<clipPath id="sc"><path d="${base.bodyD}"/></clipPath>`;
+
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+      <defs>
+        <linearGradient id="sb" x1="0.1" y1="0" x2="0.2" y2="1"><stop offset="0" stop-color="#4FC3F7"/><stop offset="0.52" stop-color="#29B6F6"/><stop offset="1" stop-color="#039BE5"/></linearGradient>
+        <linearGradient id="st" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1976D2"/><stop offset="1" stop-color="#0D47A1"/></linearGradient>
+        <linearGradient id="ni" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#01579B"/><stop offset="1" stop-color="#0277BD"/></linearGradient>
+        ${clipBody}
+      </defs>
+      <g>
+        ${rotAnim}
+        <path d="M188 112 Q256 94 324 112 L326 164 L186 164 Z" fill="url(#ni)"/>
+        ${animPath('bodyD', 'fill="url(#sb)"')}
+        <g clip-path="url(#sc)">
+          ${animPath('cuffLD', 'fill="url(#st)"')}
+          ${animPath('cuffRD', 'fill="url(#st)"')}
+          ${animPath('hemBandD', 'fill="url(#st)"')}
+          ${animPath('hemShineD', 'fill="none" stroke="#B3E5FC" stroke-width="5" stroke-linecap="round" opacity="0.45"')}
+          ${animPath('seamLD', 'fill="none" stroke="#0277BD" stroke-width="6" stroke-linecap="round" opacity="0.22"')}
+          ${animPath('seamRD', 'fill="none" stroke="#0277BD" stroke-width="6" stroke-linecap="round" opacity="0.22"')}
+          ${animPath('sheenD', 'fill="none" stroke="#E1F5FE" stroke-width="15" stroke-linecap="round" opacity="0.34"')}
+          ${animPath('slHighlightD', 'fill="none" stroke="#E1F5FE" stroke-width="11" stroke-linecap="round" opacity="0.38"')}
+          ${animPath('foldLD', 'fill="none" stroke="#81D4FA" stroke-width="9" stroke-linecap="round" opacity="0.42"')}
+          ${animPath('foldRD', 'fill="none" stroke="#01579B" stroke-width="8" stroke-linecap="round" opacity="0.16"')}
+        </g>
+        <path d="M190 124 Q256 203 322 124" fill="none" stroke="#01579B" stroke-width="10" stroke-linecap="round" opacity="0.2"/>
+        <path d="M184 112 Q256 196 328 112 Q324 112 316 112 Q256 168 196 112 Q188 112 184 112 Z" fill="url(#st)"/>
+        <path d="M196 118 Q256 177 316 118" fill="none" stroke="#42A5F5" stroke-width="4" stroke-linecap="round" opacity="0.55"/>
       </g>
     </svg>`;
   }
